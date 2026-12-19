@@ -1,0 +1,55 @@
+# Local development stack: database, cache and MQTT broker.
+# Run from the repo root:  docker compose -f deploy/docker-compose.yml --env-file .env up -d
+# The Spring Boot backend runs on your machine (mvn spring-boot:run) and connects to these.
+
+name: ktechnics
+
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ktechnics}
+      POSTGRES_USER: ${DB_USER:-ktechnics}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ktechnics} -d ${DB_NAME:-ktechnics}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+  emqx:
+    # 5.8 is the last Apache-2.0 licensed EMQX line.
+    image: emqx/emqx:5.8.6
+    restart: unless-stopped
+    environment:
+      EMQX_NODE__NAME: emqx@127.0.0.1
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:?set EMQX_DASHBOARD_PASSWORD in .env}
+    ports:
+      - "1883:1883"     # plain MQTT: local development only, never expose publicly
+      - "8883:8883"     # MQTT over TLS (boards in production)
+      - "18083:18083"   # EMQX dashboard
+    volumes:
+      - emqxdata:/opt/emqx/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Phase 2: Postgres authentication + topic ACLs (see docs/DESIGN.md, MQTT design).
+
+volumes:
+  pgdata:
+  redisdata:
+  emqxdata:

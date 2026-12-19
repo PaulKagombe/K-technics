@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: ktechnics-platform
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ktechnics}
+    username: ${DB_USER:ktechnics}
+    password: ${DB_PASSWORD:change-me}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate        # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+ktechnics:
+  security:
+    jwt-secret: ${JWT_SECRET:}                 # min 32 bytes, base64; required outside dev
+    access-token-minutes: 15
+    refresh-token-days: 7
+  mqtt:
+    host: ${MQTT_HOST:localhost}
+    port: ${MQTT_PORT:1883}
+    username: ${MQTT_BACKEND_USER:ktechnics-backend}
+    password: ${MQTT_BACKEND_PASSWORD:change-me}
+    tls: ${MQTT_TLS:false}
+    topic-root: ktechnics
+  billing:
+    grace-period-days: 14                      # PAST_DUE -> SUSPENDED
+    reminder-days-before: 3
+  alerts:
+    offline-after-minutes: 10

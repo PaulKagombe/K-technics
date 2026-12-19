@@ -1,0 +1,25 @@
+# Secrets
+.env
+*.pem
+*.key
+secrets/
+
+# Java / Maven
+backend/target/
+*.class
+*.log
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# PlatformIO / firmware
+firmware/**/.pio/
+firmware/**/include/secrets.h
+
+# IDEs and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
